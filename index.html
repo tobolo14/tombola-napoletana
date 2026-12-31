@@ -151,7 +151,7 @@ const $=i=>document.getElementById(i),KEY='tombola-v1';
 const PAL=[['corallo','#f0625f','#0e8577'],['giallo','#f5b92e','#3156c4'],['azzurro','#4aa8e8','#c9441a'],['verde','#46b56a','#b8286e'],['lilla','#a883e0','#0d7d80'],['arancio','#f58a3c','#1b6f8e'],['rosa','#f08bb4','#24804a'],['blu','#6f8bea','#b92f4f']];
 // id, nome, numeri che servono, articolo, attivo all'inizio
 const PR=[['ambo','Ambo',2,'l’ambo',1],['terno','Terno',3,'il terno',1],['quaterna','Quaterna',4,'la quaterna',1],['cinquina','Cinquina',5,'la cinquina',1],['tombola','Tombola',15,'la tombola',1],['tombolino','Tombolino',15,'il tombolino',0]];
-const OPT=[['names','Nomi della smorfia','Mostra il significato di ogni numero'],['sound','Suono','Effetti e festa quando vinci'],['shout','Voce napoletana','Strilla il numero estratto da qui, il nome della smorfia se lo segni tu o lo sente il microfono, i premi che vinci e un «oh nooo» se erano già presi'],['caller','Estrai i numeri da qui','Se non avete il panariello']];
+const OPT=[['names','Nomi della smorfia','Mostra il significato di ogni numero'],['sound','Suono','Effetti e festa quando vinci'],['shout','Voce napoletana','Strilla numero e smorfia se estrai da qui, solo il nome della smorfia se lo segni tu o lo sente il microfono, i premi che vinci e un «oh nooo» se erano già presi'],['caller','Estrai i numeri da qui','Se non avete il panariello']];
 const SM="L’Italia|’A piccerella|’A gatta|’O puorco|’A mano|Chella ca guarda ’nterra|’O vasetto|’A Maronna|’A figliata|’E fasule|’E suricille|’O surdato|Sant’Antonio|’O mbriaco|’O guaglione|’O culo|’A disgrazia|’O sanghe|’A resata|’A festa|’A femmena annura|’O pazzo|’O scemo|’E gguardie|Natale|Nanninella|’O cantero|’E zizze|’O pate d’’e criature|’E ppalle d’’o tenente|’O padrone ’e casa|’O capitone|Ll’anne ’e Cristo|’A capa|L’aucelluzzo|’E castagnelle|’O monaco|’E mmazzate|’A funa ’nganna|’A paposcia|’O curtiello|’O ccafè|’Onna pereta fore ’o barcone|’E ccancelle|’O vino buono|’E denare|’O muorto|’O muorto che parla|’O piezzo ’e carne|’O ppane|’O ciardino|’A mamma|’O viecchio|’O cappiello|’A museca|’A caruta|’O scartellato|’O paccotto|’E pile|Se lamenta|’O cacciatore|’O muorto acciso|’A sposa|’A sciammeria|’O chianto|’E ddoie zetelle|’O totaro int’’a chitarra|’A zuppa cotta|Sott’e ’ncoppa|’O palazzo|L’ommo ’e merda|’A maraviglia|’O spitale|’A rotta|Pulecenella|’A funtana|’E riavulille|’A bella figliola|’O mariuolo|’A vocca|’E sciure|’A tavula ’mbandita|’O maletiempo|’A chiesa|Ll’aneme d’’o priatorio|’A puteca|’E perucchie|’E casecavalle|’A vecchia|’A paura".split('|');
 const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -223,16 +223,23 @@ const wake=()=>{try{ac??=new AudioContext();ac.resume()}catch{}};
 // Voce registrata: n45 è il numero, s45 il nome della smorfia, v_ambo il premio gridato, e_ambo l'effetto. Gli strilli vanno uno dopo l'altro
 const clips={};let talk=Promise.resolve(),deaf=0,line=0;
 const packs=n=>clips[n]??=fetch(`voci/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete clips[n]});
-const clip=k=>packs(k[0]==='n'?'numeri':k[0]==='s'?'smorfia':'premi').then(p=>p?.[k]&&Uint8Array.from(atob(p[k]),c=>c.charCodeAt(0)).buffer);
+const clip=k=>packs(/^[nd]/.test(k)?'numeri':k[0]==='s'?'smorfia':'premi').then(p=>p?.[k]&&Uint8Array.from(atob(p[k]),c=>c.charCodeAt(0)).buffer);
 function preload(){if(S.opt.shout){packs('smorfia');if(S.opt.caller)packs('numeri')}if(S.opt.shout||S.opt.sound)packs('premi')}
+// 21 e 31, 67 e 77, 13 e 16 si confondono: dopo il numero si scandiscono le cifre
+const alike=n=>n===13||n===16||(n>19&&n<40)||(n>59&&n<80);
+let turn=0;
 function shout(t,n){
-  if(!S.opt.shout)return;wake();const data=clip(t+n);line++;
+  if(!S.opt.shout)return;wake();
+  const ks=t==='n'?['n'+n,...alike(n)?['d'+n]:[],'s'+n]:['s'+n],data=ks.map(clip),me=turn;line++;
   talk=talk.then(async()=>{
     if(--line>1)return; // se segni tanti numeri di fila, gli strilli arretrati si saltano
-    const d=await data;if(!d||!ac||!S.opt.shout)return;
-    const b=await ac.decodeAudioData(d),o=ac.createBufferSource();voice=o;o.buffer=b;o.connect(ac.destination);
-    if(t==='n')deaf=Date.now()+b.duration*1000+1500; // il microfono non deve sentire il numero gridato dall'app
-    o.start();await new Promise(ok=>setTimeout(ok,b.duration*1000+80));
+    for(let i=0;i<ks.length;i++){
+      if(me!==turn||(i&&line))return; // è già uscito un altro numero
+      const d=await data[i];if(!d||!ac||!S.opt.shout||me!==turn)continue;
+      const b=await ac.decodeAudioData(d),o=ac.createBufferSource();voice=o;o.buffer=b;o.connect(ac.destination);
+      if(t==='n')deaf=Date.now()+b.duration*1000+1500; // il microfono non deve sentire i numeri gridati dall'app
+      o.start();await new Promise(ok=>setTimeout(ok,b.duration*1000+(ks[i+1]?220:80)));
+    }
   }).catch(()=>{});
 }
 // Vincita: effetto e grida del premio sopra; aspettano la fine dello strillo in corso
@@ -253,7 +260,7 @@ function fanfare(k,l){
 }
 // Premio già preso da un altro: la festa si ferma e arriva un «oh nooo» deluso, uno dei tre a caso
 function groan(){
-  hush(.15);try{voice?.stop()}catch{}voice=null;
+  turn++;hush(.15);try{voice?.stop()}catch{}voice=null;
   if(!S.opt.shout)return;
   wake();const data=clip('o_'+(1+rnd(3)));
   talk=data.then(async d=>{
@@ -274,7 +281,7 @@ function settle(who){
   $('win').close();paint();check();
   while(!pend&&queue.length)call(queue.shift());
 }
-// Estratto da qui: si grida il numero ('n'). Segnato a mano o sentito: il nome della smorfia ('s')
+// Estratto da qui: si grida il numero ('n'), le cifre se si confonde, poi la smorfia. Segnato a mano o sentito: il nome della smorfia ('s')
 function call(n,t='s'){if(has(n))return;shout(t,n);S.out.push(n);say('');paint();check()}
 function uncall(n){
   S.out=S.out.filter(x=>x!==n);

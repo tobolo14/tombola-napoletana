@@ -3,3 +3,5 @@ addestramento/*.npz
 __pycache__/
 addestramento/lotti/
 voci/*.mp3
+addestramento/ok.json
+addestramento/t.mp3
