@@ -7,10 +7,12 @@ App per giocare a tombola dal telefono o dal computer, in una pagina web senza i
 - Avviso per ambo, terno, quaterna, cinquina, tombola e tombolino. I premi che non si fanno si spengono nelle impostazioni.
 - Copia delle cartelle vere da una foto: i numeri li legge il dispositivo e la foto non viene inviata a nessuno.
 - Ascolto dei numeri chiamati con il microfono, nei browser che lo permettono. Il riconoscimento vocale è quello del browser, che può inviare l'audio al proprio servizio.
+- Voce napoletana: strilla il numero estratto dall'app, oppure il nome della smorfia quando lo segni a mano o lo sente il microfono.
+- Effetti sonori e grida quando si vince, diversi per ogni premio.
 
 ## Uso
 
-Servono `index.html` e `lettore.js` nella stessa cartella. Per provarla in locale:
+Servono `index.html`, `lettore.js` e la cartella `voci`. Per provarla in locale:
 
     python3 -m http.server
 
@@ -29,3 +31,12 @@ Per rifare l'addestramento servono Python e `pip install jax numpy opencv-python
     for i in 1 2 3 4; do python3 genera.py $i 5500; done
     python3 addestra.py 5
     python3 esporta.py
+
+## Voci ed effetti
+
+Sono registrati una volta sola con ElevenLabs e salvati in `voci/`: l'app non usa nessuna chiave. Per rifarli servono `ffmpeg` e la chiave nella variabile `ELEVENLABS_API_KEY` (mai nei file):
+
+    cd addestramento
+    python3 registra_voci.py ID_VOCE
+    python3 registra_effetti.py ID_VOCE
+    python3 impacca_voci.py

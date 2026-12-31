@@ -1,3 +1,5 @@
 addestramento/fonts/
 addestramento/*.npz
 __pycache__/
+addestramento/lotti/
+voci/*.mp3
