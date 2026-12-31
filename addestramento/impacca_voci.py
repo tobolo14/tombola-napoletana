@@ -4,5 +4,5 @@ D=sys.argv[1] if len(sys.argv)>1 else os.path.dirname(os.path.abspath(__file__))
 P={'numeri':{},'smorfia':{},'premi':{}}
 for f in sorted(glob.glob(D+'/*.mp3')):
     k=os.path.basename(f)[:-4];P['numeri' if k[0]=='n' else 'smorfia' if k[0]=='s' else 'premi'][k]=base64.b64encode(open(f,'rb').read()).decode()
-assert [len(v) for v in P.values()]==[90,90,12],{k:len(v) for k,v in P.items()}
+assert [len(v) for v in P.values()]==[90,90,15],{k:len(v) for k,v in P.items()}
 for n,v in P.items():json.dump(v,open(f'{O}/{n}.json','w'),indent=0)

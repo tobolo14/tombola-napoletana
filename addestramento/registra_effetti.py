@@ -25,3 +25,7 @@ if __name__=='__main__':
     g=[('_ambo','ambo'),('_terno','terno'),('_quaterna','quaterna'),('_cinquina','cinquina'),('_tombola','tombola, tombola'),('_tombolino','’o tumbulino')]
     o=V.chiedi(sys.argv[1],'v',g)
     if o:V.taglia('v',o)
+    # delusione: premio già preso da un altro
+    V.TAG='[deeply disappointed, whining and groaning, thick Neapolitan accent, slowly dragging the words]'
+    o=V.chiedi(sys.argv[1],'o',[('_1','oh nooooo'),('_2','oh nooo, maronna mia'),('_3','uh nooo, nun è possibile')])
+    if o:V.taglia('o',o)

@@ -8,7 +8,7 @@ App per giocare a tombola dal telefono o dal computer, in una pagina web senza i
 - Copia delle cartelle vere da una foto: i numeri li legge il dispositivo e la foto non viene inviata a nessuno.
 - Ascolto dei numeri chiamati con il microfono, nei browser che lo permettono. Il riconoscimento vocale è quello del browser, che può inviare l'audio al proprio servizio.
 - Voce napoletana: strilla il numero estratto dall'app, oppure il nome della smorfia quando lo segni a mano o lo sente il microfono.
-- Effetti sonori e grida quando si vince, diversi per ogni premio.
+- Effetti sonori e grida quando si vince, diversi per ogni premio, e un «oh nooo» se il premio era già stato preso.
 
 ## Uso
 
