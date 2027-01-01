@@ -9,16 +9,23 @@ App per giocare a tombola dal telefono o dal computer, in una pagina web senza i
 - Ascolto dei numeri chiamati con il microfono, nei browser che lo permettono. Il riconoscimento vocale è quello del browser, che può inviare l'audio al proprio servizio.
 - Voce napoletana: strilla il numero estratto dall'app (scandendo le cifre di quelli che si confondono, come 67 e 77) e la smorfia; solo il nome della smorfia quando lo segni a mano o lo sente il microfono.
 - Effetti sonori e grida quando si vince, diversi per ogni premio, e un «oh nooo» se il premio era già stato preso.
+- Senza internet: dopo la prima apertura l'app resta sul dispositivo, voci e lettore di foto compresi.
 
 ## Uso
 
-Servono `index.html`, `lettore.js` e la cartella `voci`. Per provarla in locale:
+Servono tutti i file tranne la cartella `addestramento`. Per provarla in locale:
 
     python3 -m http.server
 
 e poi apri `http://localhost:8000`. Il microfono funziona solo su `localhost` o in HTTPS.
 
 La partita resta salvata nel browser che usi.
+
+## Dopo ogni modifica
+
+    python3 addestramento/offline.py
+
+Aggiorna `sw.js` con la versione nuova. Senza questo passaggio chi ha già aperto l'app continua a vedere quella vecchia.
 
 ## Lettore di foto
 

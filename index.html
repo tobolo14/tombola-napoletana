@@ -3,8 +3,9 @@
 <title>Tombola napoletana</title>
 <meta name="claude:search" content="App per giocare a tombola napoletana: genera da 1 a 6 cartelle colorate con le finestrelle di plastica, segna i numeri usciti sul tabellone da 1 a 90 e avvisa quando fai ambo, terno, quaterna, cinquina o tombola. Nelle impostazioni si scelgono i premi in gioco. Fotografando le cartelle vere le ricopia leggendo i numeri sul dispositivo, con correzione a mano. Il microfono può ascoltare i numeri chiamati e segnarli; una voce napoletana strilla i numeri estratti e i nomi della smorfia, con effetti sonori alle vincite. Bingo card generator, scanner and number tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-180.png"><meta name="apple-mobile-web-app-title" content="Tombola"><meta name="theme-color" content="#c93430">
 <style>
+@font-face{font-family:Archivo;font-weight:400 800;font-stretch:62% 125%;font-display:swap;src:url(archivo.woff2) format("woff2")}
 :root{color-scheme:light dark;--bg:light-dark(#efeff1,#1f1a1d);--ink:light-dark(#17151a,#f6f1f2);--soft:light-dark(#5b5560,#beb3b8);--sheet:light-dark(#fff,#2c2529);--line:light-dark(#cfccd2,#4b4147);--red:light-dark(#c93430,#c93430);--teal:light-dark(#0b7d70,#0e8778)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -137,7 +138,7 @@ input[type=checkbox]:checked{background:var(--teal)}input[type=checkbox]:checked
 <input id="talk" lang="it" autocomplete="off" autocorrect="off" placeholder="Tocca qui, poi il microfono della tastiera" aria-label="Numeri dettati con la tastiera" hidden><div id="ear" role="status"></div><div id="msg" role="status"></div><div id="board"></div></aside>
 </main>
 <dialog id="win" aria-labelledby="wt"><h2 id="wt"></h2><p id="wp"></p><div id="nums"></div><div class="stack"><button class="btn main" id="mine">Vinto!</button><button class="btn" id="theirs">Già preso da un altro</button></div></dialog>
-<dialog id="set" aria-labelledby="st"><h2 id="st">Impostazioni</h2><h3>Premi in gioco</h3><div id="sp"></div><h3>Partita</h3><div id="so"></div><div class="stack"><button class="btn main" id="ok">Fatto</button></div></dialog>
+<dialog id="set" aria-labelledby="st"><h2 id="st">Impostazioni</h2><h3>Premi in gioco</h3><div id="sp"></div><h3>Partita</h3><div id="so"></div><div id="off" hidden><h3>Senza internet</h3><p id="offt" role="status"></p><button class="btn" id="offb" hidden>Apri la versione nuova</button></div><div class="stack"><button class="btn main" id="ok">Fatto</button></div></dialog>
 <dialog id="scan" aria-labelledby="ct"><h2 id="ct">Copia le tue cartelle</h2>
 <div id="pick"><p>Fotografa dall’alto, con buona luce e tutti i numeri visibili. Più cartelle possono stare nella stessa foto. La foto resta sul tuo dispositivo.</p></div>
 <div id="photo" hidden><p>Trascina i quattro angoli sui bordi delle caselle: ogni numero deve stare nel suo riquadro.</p><canvas id="cv" tabindex="0" aria-label="Foto della cartella. Tasti da 1 a 4 per scegliere un angolo, frecce per spostarlo."></canvas><div class="pair"><button class="btn" id="spin">Gira la foto</button><button class="btn main" id="scanit">Leggi i numeri</button></div></div><div class="wait" id="wait" role="status" hidden><i></i><span>Leggo i numeri</span></div><p id="err" role="alert"></p>
@@ -598,6 +599,7 @@ function listen(){
   r.onend=()=>{
     if(rec!==r)return;rec=null;
     if(dead&&wanted)return byKeys();
+    if(wanted&&!navigator.onLine){wanted=false;lit(false);return ear('Senza internet qui non riesco ad ascoltare. Scrivi o tocca i numeri.',true)}
     if(!wanted)return;
     quick=Date.now()-t0<1500?quick+1:0;
     if(quick>4){wanted=false;lit(false);return ear(NEXT)}
@@ -621,6 +623,16 @@ $('mic').onclick=()=>{
 
 addEventListener('pointerdown',()=>{wake();preload()},{once:true});
 
+// Senza internet: sw.js tiene l'app intera sul dispositivo (solo sul sito, nell'app di Claude non si può)
+if('serviceWorker' in navigator&&!window.claude&&isSecureContext){
+  const sw=navigator.serviceWorker,prima=!!sw.controller,t=x=>$('offt').textContent=x;$('off').hidden=false;
+  const pronta=()=>{t('Pronta: si gioca anche senza rete. Solo l’ascolto col microfono può aver bisogno di internet.')};
+  prima?pronta():t('Sto salvando l’app su questo dispositivo…');
+  sw.addEventListener('controllerchange',()=>{if(prima){t('C’è una versione nuova. La partita resta com’è.');$('offb').hidden=false}else pronta()});
+  $('offb').onclick=()=>location.reload();
+  sw.register('sw.js').then(r=>{if(!prima&&r.installing)r.installing.addEventListener('statechange',e=>{if(e.target.state==='redundant')t('Non sono riuscito a salvarla. Riapri la pagina con internet acceso.')})}).catch(()=>{if(!prima)t('Non disponibile in questo browser.')});
+  navigator.storage?.persist?.().catch(()=>{});
+}
 const hot=window.claude?.hot;
 function start(d){
   let old;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
